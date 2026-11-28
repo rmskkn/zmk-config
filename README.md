@@ -54,7 +54,17 @@ west build -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_r
 
 Swap `_right` for `_left` for the other half. The board id is `nice_nano/nrf52840/zmk`, not the old `nice_nano_v2`; Zephyr moved to a board/soc/variant naming scheme, and the old id now just fails with "Invalid BOARD."
 
-Pass `-p` (or `-p always`) when switching boards or shields between builds, since Zephyr's incremental build cache does not detect that change on its own.
+Pass `-p` (or `-p always`) when switching boards or shields between builds, since Zephyr's incremental build cache does not detect that change on its own. Reusing `build/` for a different board or shield fails with:
+
+```
+ERROR: Build directory build targets board <old>, but board <new> was specified.
+```
+
+Rebuild with:
+
+```sh
+west build -p -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_right -DZMK_CONFIG=$(pwd)/config
+```
 
 The resulting firmware is at `build/zephyr/zmk.uf2`.
 
