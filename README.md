@@ -49,7 +49,7 @@ west zephyr-export
 ## Build
 
 ```sh
-west build -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_right -DZMK_CONFIG=$(pwd)/config
+source ~/.zephyrrc && west build -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_right -DZMK_CONFIG=$(pwd)/config
 ```
 
 Swap `_right` for `_left` for the other half. The board id is `nice_nano/nrf52840/zmk`, not the old `nice_nano_v2`; Zephyr moved to a board/soc/variant naming scheme, and the old id now just fails with "Invalid BOARD."
@@ -63,7 +63,7 @@ ERROR: Build directory build targets board <old>, but board <new> was specified.
 Rebuild with:
 
 ```sh
-west build -p -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_right -DZMK_CONFIG=$(pwd)/config
+source ~/.zephyrrc && west build -p -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_right -DZMK_CONFIG=$(pwd)/config
 ```
 
 The resulting firmware is at `build/zephyr/zmk.uf2`.
