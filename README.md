@@ -1,39 +1,82 @@
-### Prepare workspace
+# zmk-config
 
-[Getting started](https://zmk.dev/docs/development/local-toolchain/setup/native)
+ZMK firmware config for a Skeletyl v2 split keyboard on nice_nano boards. The right half carries a Cirque Pinnacle touchpad (SPI, absolute mode) with custom gestures: right-edge vertical scroll, upper-right double-tap for a right click, tap detection, and inertial cursor movement after a fast swipe.
 
-Current SDK version is 0.17.0 due to bump of picolib in 0.17.1 which is causing compilation failure.
+This repo pulls the firmware itself from [rmskkn/zmk](https://github.com/rmskkn/zmk) (a fork of [zmkfirmware/zmk](https://github.com/zmkfirmware/zmk)) via `config/west.yml`, plus two extra modules for the gestures and the touchpad driver.
 
+## Set up the toolchain
+
+Install the Zephyr SDK. Version 0.17.0 is required; 0.17.1 broke the build due to a picolibc change.
+
+```sh
+cd ~
+wget https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v0.17.0/zephyr-sdk-0.17.0_linux-x86_64.tar.xz
+tar xvf zephyr-sdk-0.17.0_linux-x86_64.tar.xz
+cd zephyr-sdk-0.17.0 && ./setup.sh
 ```
-cd ~ && wget https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v0.17.0/zephyr-sdk-0.17.1_linux-x86_64.tar.xz && tar xvf zephyr-sdk-0.17.0_linux-x86_64.tar.xz
-zephyr-sdk-0.17.0/setup.sh
+
+Then tell CMake where to find it. West needs `ZEPHYR_TOOLCHAIN_VARIANT` and `ZEPHYR_SDK_INSTALL_DIR` set every time you build; the usual way is a `~/.zephyrrc` file, sourced automatically:
+
+```sh
+cat > ~/.zephyrrc <<'EOF'
+export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
+export ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-0.17.0
+EOF
 ```
 
-# !!! The modern SDK versions have a new changes in picolib which cause compilation errors.
-https://forum.golioth.io/t/thingy91x-unable-to-build-examples-with-zephyr/1442/5
+Without this, CMake fails at `FindZephyr-sdk.cmake` with `Unknown arguments specified` instead of a clear "toolchain not found" error.
 
-# On the Arch, we have a problem with native dtc from sdk host tools:
-```
+On Arch Linux, the SDK ships its own `dtc` binary, which is missing some features the devicetree compiler needs. Replace it with the system one:
+
+```sh
 pacman -S dtc
-rm -f ~//zephyr-sdk-0.17.0/sysroots/x86_64-pokysdk-linux/usr/bin/dtc
+rm -f ~/zephyr-sdk-0.17.0/sysroots/x86_64-pokysdk-linux/usr/bin/dtc
 ln -s /usr/bin/dtc ~/zephyr-sdk-0.17.0/sysroots/x86_64-pokysdk-linux/usr/bin/dtc
 ```
 
-### Build
+## Get the workspace
 
-```
-west build -s app/ --pristine -- -DBOARD=nice_nano_v2 -DSHIELD=skeletyl_v2_elitec_<right/left> -DZMK_CONFIG=$(pwd)/zmk-config/config
-```
-
-To enable debug console need to append this lines:
-
-```
--DEXTRA_DTC_OVERLAY_FILE=$(pwd)/zmk-config/config/boards/shields/skeletyl_v2_elitec/debug.overlay -DOVERLAY_CONFIG=$(pwd)/zmk-config/config/boards/shields/skeletyl_v2_elitec/skeletyl_v2_elitec_debug.conf
+```sh
+git clone git@github.com:rmskkn/zmk-config.git
+cd zmk-config
+west init -l config
+west update
+west zephyr-export
 ```
 
-This will inject cdc usb device to our dts.
+`west update` pulls the zmk fork into `zmk/`, plus Zephyr itself and every module listed in its `app/west.yml` (the Cirque touchpad driver, the gesture processor, the pmw3389 driver, and so on).
 
-### Central side changed
-We need to reset nvs storage on both sides using special shield `-DSHIELD=settings_reset` instead of target one.
-The provisioning image should be written to each side before target fw.
+## Build
 
+```sh
+west build -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_right -DZMK_CONFIG=$(pwd)/config
+```
+
+Swap `_right` for `_left` for the other half. The board id is `nice_nano/nrf52840/zmk`, not the old `nice_nano_v2`; Zephyr moved to a board/soc/variant naming scheme, and the old id now just fails with "Invalid BOARD."
+
+Pass `-p` (or `-p always`) when switching boards or shields between builds, since Zephyr's incremental build cache does not detect that change on its own.
+
+The resulting firmware is at `build/zephyr/zmk.uf2`.
+
+### Debug build
+
+To get a USB serial console instead of flying blind, add these two extra files to the build command:
+
+```sh
+-DEXTRA_DTC_OVERLAY_FILE=$(pwd)/config/boards/shields/skeletyl_v2_elitec/debug.overlay \
+-DOVERLAY_CONFIG=$(pwd)/config/boards/shields/skeletyl_v2_elitec/skeletyl_v2_elitec_debug.conf
+```
+
+This adds a CDC ACM UART and routes Zephyr's console to it.
+
+### Resetting the central side
+
+If the two halves stop pairing or behave like they are stuck on an old keymap, flash the special `settings_reset` shield to each side first, then reflash the real firmware:
+
+```sh
+west build -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=settings_reset -p
+```
+
+## CI and releases
+
+Every push and PR builds both halves (`.github/workflows/build.yml`). Pushing a tag like `v1.0.0` also builds a GitHub Release with both `.uf2` files attached, one per shield.
