@@ -6,7 +6,7 @@ This repo pulls the firmware itself from [rmskkn/zmk](https://github.com/rmskkn/
 
 ## Set up the toolchain
 
-Install the Zephyr SDK. Version 0.17.0 is required; 0.17.1 broke the build due to a picolibc change.
+Install the Zephyr SDK. Version 0.17.0 is required, and later versions do not currently work: 0.17.1 broke the build with a picolibc change, and 0.17.2 through 0.17.4 fail the same way, with `zephyr/lib/libc/picolibc/locks.c` erroring on a conflicting type for `__lock___libc_recursive_mutex`. Our Zephyr tree (`v4.1.0+zmk-fixes`) has its libc glue written against 0.17.0's picolibc ABI specifically. The SDK also renumbered past 0.17.x to 1.0.0/1.0.1, with a different, modular installer; that line is untested here too. Stick with 0.17.0 until the Zephyr fork catches up.
 
 ```sh
 cd ~
