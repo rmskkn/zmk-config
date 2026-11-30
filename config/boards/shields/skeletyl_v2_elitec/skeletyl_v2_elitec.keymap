@@ -44,15 +44,30 @@
     acceleration-exponent = <1>;
 };
 
+#define LALT_M      &lalt_m LALT M
 #define LSHFT_BSPC  &mt LSHFT BSPC
 #define LGUI_TAB    &mt LGUI TAB
 #define LCTRL_DEL   &mt LCTRL DEL
 
-#define LALT_X      &mt LALT X
-#define LALT_DOT    &mt LALT DOT
-#define LALT_END    &mt LALT END
-
 / {
+    behaviors {
+        /* Dedicated hold-tap for M, separate from the shared &mt used on thumbs.
+         * flavor=balanced + hold-trigger-key-positions restricted to the left
+         * hand and both thumbs: a same-hand roll onto another right-hand key
+         * (the normal case while typing) can't trigger the ALT hold — only a
+         * genuine cross-hand chord (or a hold past tapping-term-ms) can.
+         * Positions per combos.dtsi's layout comment; see skeletyl_v2_elitec.keymap. */
+        lalt_m: lalt_m_behavior {
+            compatible = "zmk,behavior-hold-tap";
+            #binding-cells = <2>;
+            bindings = <&kp>, <&kp>;
+            flavor = "balanced";
+            tapping-term-ms = <200>;
+            quick-tap-ms = <150>;
+            hold-trigger-key-positions = <0 1 2 3 4 10 11 12 13 14 20 21 22 23 24 30 31 32 33 34 35>;
+        };
+    };
+
     combos {
         #include "combos.dtsi"
     };
@@ -63,8 +78,8 @@
         default_layer {
             bindings = <
                         &kp Q       &kp W        &kp F        &kp P        &kp B               &kp J       &kp L         &kp U        &kp Y     &kp SEMI
-                        &kp A       &kp R        &kp S        &kp T        &kp G               &kp M       &kp N         &kp E        &kp I     &kp O
-                        &kp Z       LALT_X       &kp C        &kp D        &kp V               &kp K       &kp H         &kp COMMA    LALT_DOT  &kp FSLH
+                        &kp A       &kp R        &kp S        &kp T        &kp G               LALT_M      &kp N         &kp E        &kp I     &kp O
+                        &kp Z       &kp X        &kp C        &kp D        &kp V               &kp K       &kp H         &kp COMMA    &kp DOT   &kp FSLH
                                                  &lt NAV ESC  LSHFT_BSPC   LGUI_TAB            &lt SYM RET &lt NUM SPACE LCTRL_DEL
             >;
         };
@@ -73,7 +88,7 @@
             bindings = <
                         &kp C_VOL_UP &none       &mmv MU     &none       &msc SU             &kp LC(Y)   &kp LC(V)   &kp LC(C)   &kp LC(X)    &kp LC(Z)
                         &kp C_VOL_DN &mmv ML     &mmv MD     &mmv MR     &msc SD             &kp LEFT    &kp LEFT    &kp UP      &kp RIGHT    &none
-                        &none        &msc SL     &none       &msc SR     &none               &kp INS     &kp HOME    &kp DOWN    LALT_END     &none
+                        &none        &msc SL     &none       &msc SR     &none               &kp INS     &kp HOME    &kp DOWN    &kp END      &none
                                                  &none       &none       &none               &kp RET     &mkp MB1    &mkp MB2
             >;
         };
