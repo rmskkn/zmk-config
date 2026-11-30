@@ -14,12 +14,16 @@ West needs `ZEPHYR_TOOLCHAIN_VARIANT` and `ZEPHYR_SDK_INSTALL_DIR` set every tim
 
 Without `~/.zephyrrc` sourced, CMake fails at `FindZephyr-sdk.cmake` with `Unknown arguments specified` instead of a clear "toolchain not found" error.
 
-On Arch Linux, the SDK ships its own `dtc` binary, which is missing some features the devicetree compiler needs. Replace it with the system one:
+On Arch Linux, the SDK ships its own `dtc` binary, which is missing some features the devicetree compiler needs. Install the system one:
 
 ```sh
 pacman -S dtc
-rm -f ~/zephyr-sdk-0.17.0/sysroots/x86_64-pokysdk-linux/usr/bin/dtc
-ln -s /usr/bin/dtc ~/zephyr-sdk-0.17.0/sysroots/x86_64-pokysdk-linux/usr/bin/dtc
+```
+
+Then point CMake at it instead of touching the SDK install. `FindDtc.cmake`'s `find_program(DTC dtc)` skips its own search once `DTC` is already set, so add this to the build command:
+
+```sh
+-DDTC=/usr/bin/dtc
 ```
 
 ## Get the workspace
