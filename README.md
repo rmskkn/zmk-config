@@ -17,16 +17,9 @@ tar xvf zephyr-sdk-0.17.0_linux-x86_64.tar.xz
 cd zephyr-sdk-0.17.0 && ./setup.sh
 ```
 
-Then tell CMake where to find it. West needs `ZEPHYR_TOOLCHAIN_VARIANT` and `ZEPHYR_SDK_INSTALL_DIR` set every time you build; the usual way is a `~/.zephyrrc` file, sourced automatically:
+West needs `ZEPHYR_TOOLCHAIN_VARIANT` and `ZEPHYR_SDK_INSTALL_DIR` set every time you build. `install.sh` writes both to `~/.zephyrrc` and sources it from `~/.bashrc` (adding the `source` line only if it isn't already there), so open a new shell after running it.
 
-```sh
-cat > ~/.zephyrrc <<'EOF'
-export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
-export ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-0.17.0
-EOF
-```
-
-Without this, CMake fails at `FindZephyr-sdk.cmake` with `Unknown arguments specified` instead of a clear "toolchain not found" error.
+Without `~/.zephyrrc` sourced, CMake fails at `FindZephyr-sdk.cmake` with `Unknown arguments specified` instead of a clear "toolchain not found" error.
 
 On Arch Linux, the SDK ships its own `dtc` binary, which is missing some features the devicetree compiler needs. Replace it with the system one:
 
