@@ -20,11 +20,13 @@ On Arch Linux, the SDK ships its own `dtc` binary, which is missing some feature
 pacman -S dtc
 ```
 
-Then point CMake at it instead of touching the SDK install. `FindDtc.cmake`'s `find_program(DTC dtc)` skips its own search once `DTC` is already set, so add this to the build command:
+Then point CMake at it instead of touching the SDK install, with `-DDTC`:
 
 ```sh
--DDTC=/usr/bin/dtc
+source ~/.zephyrrc && west build -p -s zmk/app -b nice_nano/nrf52840/zmk -- -DSHIELD=skeletyl_v2_elitec_right -DZMK_CONFIG=$(pwd)/config -DDTC=/usr/bin/dtc
 ```
+
+`FindDtc.cmake`'s `find_program(DTC dtc)` skips its own search once `DTC` is already set, so this gets CMake to use the system `dtc` without touching anything under the SDK install.
 
 ## Get the workspace
 
